@@ -1,0 +1,162 @@
+{% extends 'equipment/base.html' %}
+
+{% block title %}处置审批 - 设备管理系统{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center">
+            <h2><i class="bi bi-check2-square"></i> 处置审批</h2>
+            <a href="{% url 'equipment:disposal_detail' disposal.pk %}" class="btn btn-secondary">
+                <i class="bi bi-arrow-left"></i> 返回详情
+            </a>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-lg-6 mb-4">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-info-circle"></i> 处置信息</h5>
+            </div>
+            <div class="card-body">
+                <table class="table table-borderless">
+                    <tr>
+                        <th style="width: 30%;">处置单号：</th>
+                        <td><span class="badge bg-secondary">{{ disposal.disposal_number }}</span></td>
+                    </tr>
+                    <tr>
+                        <th>设备名称：</th>
+                        <td>{{ disposal.equipment.name }}</td>
+                    </tr>
+                    <tr>
+                        <th>设备编号：</th>
+                        <td>{{ disposal.equipment.code }}</td>
+                    </tr>
+                    <tr>
+                        <th>处置类型：</th>
+                        <td>
+                            <span class="badge 
+                                {% if disposal.disposal_type == 'SCRAP' %}bg-danger
+                                {% elif disposal.disposal_type == 'TRANSFER' %}bg-info
+                                {% elif disposal.disposal_type == 'DONATION' %}bg-success
+                                {% elif disposal.disposal_type == 'LOSS' %}bg-warning{% endif %}">
+                                {{ disposal.get_disposal_type_display }}
+                            </span>
+                        </td>
+                    </tr>
+                    <tr>
+                        <th>申请人：</th>
+                        <td>{{ disposal.applicant.username }}</td>
+                    </tr>
+                    <tr>
+                        <th>申请日期：</th>
+                        <td>{{ disposal.application_date|date:'Y-m-d' }}</td>
+                    </tr>
+                    <tr>
+                        <th>当前状态：</th>
+                        <td>
+                            <span class="badge bg-warning">{{ disposal.get_status_display }}</span>
+                        </td>
+                    </tr>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-6 mb-4">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-cash-stack"></i> 价值信息</h5>
+            </div>
+            <div class="card-body">
+                <table class="table table-borderless">
+                    <tr>
+                        <th style="width: 30%;">原购买价格：</th>
+                        <td>¥{{ disposal.equipment.purchase_price }}</td>
+                    </tr>
+                    <tr>
+                        <th>购买日期：</th>
+                        <td>{{ disposal.equipment.purchase_date|date:'Y-m-d' }}</td>
+                    </tr>
+                    <tr>
+                        <th>使用年限：</th>
+                        <td>{{ disposal.equipment.purchase_date|timesince }}</td>
+                    </tr>
+                    <tr>
+                        <th>维修次数：</th>
+                        <td>{{ disposal.equipment.maintenance_count }} 次</td>
+                    </tr>
+                    <tr>
+                        <th>评估价值：</th>
+                        <td><strong class="text-danger">¥{{ disposal.estimated_value }}</strong></td>
+                    </tr>
+                </table>
+            </div>
+        </div>
+
+        <div class="card mt-4">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-exclamation-circle"></i> 处置原因</h5>
+            </div>
+            <div class="card-body">
+                <p>{{ disposal.reason }}</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-ui-checks"></i> 审批操作</h5>
+            </div>
+            <div class="card-body">
+                <form method="post">
+                    {% csrf_token %}
+                    
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label for="actual_value" class="form-label">实际处置价值</label>
+                            <div class="input-group">
+                                <span class="input-group-text">¥</span>
+                                <input type="number" step="0.01" class="form-control" id="actual_value" name="actual_value" min="0" value="{{ disposal.actual_value|default:0 }}">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">审批意见</label>
+                        <textarea class="form-control" name="comment" rows="3" placeholder="请输入审批意见..."></textarea>
+                    </div>
+
+                    <div class="alert alert-danger" role="alert">
+                        <i class="bi bi-exclamation-triangle"></i> <strong>警告：</strong>
+                        <p class="mb-0 mt-2">审批通过后，设备状态将变为"已报废"，此操作不可撤销！</p>
+                    </div>
+
+                    <div class="d-flex flex-wrap gap-2">
+                        {% if disposal.status == 'PENDING' %}
+                        <button type="submit" name="action" value="approve" class="btn btn-success">
+                            <i class="bi bi-check-circle"></i> 批准
+                        </button>
+                        <button type="submit" name="action" value="reject" class="btn btn-danger">
+                            <i class="bi bi-x-circle"></i> 拒绝
+                        </button>
+                        {% elif disposal.status == 'APPROVED' %}
+                        <button type="submit" name="action" value="complete" class="btn btn-primary">
+                            <i class="bi bi-check2-all"></i> 完成处置
+                        </button>
+                        {% endif %}
+                        <a href="{% url 'equipment:disposal_detail' disposal.pk %}" class="btn btn-secondary">
+                            <i class="bi bi-x"></i> 取消
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

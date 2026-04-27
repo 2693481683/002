@@ -1,0 +1,79 @@
+{% extends 'equipment/base.html' %}
+
+{% block title %}新建巡检 - 设备管理系统{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center">
+            <h2><i class="bi bi-plus-circle"></i> 新建巡检</h2>
+            <a href="{% url 'equipment:inspection_list' %}" class="btn btn-secondary">
+                <i class="bi bi-arrow-left"></i> 返回列表
+            </a>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-body">
+                <form method="post">
+                    {% csrf_token %}
+                    
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label for="inspection_plan" class="form-label">巡检计划 <span class="text-danger">*</span></label>
+                            <select class="form-select" id="inspection_plan" name="inspection_plan" required>
+                                <option value="">请选择巡检计划</option>
+                                {% for plan in inspection_plans %}
+                                <option value="{{ plan.pk }}">{{ plan.name }} ({{ plan.cycle_days }}天周期)</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="equipment" class="form-label">选择设备 <span class="text-danger">*</span></label>
+                            <select class="form-select" id="equipment" name="equipment" required>
+                                <option value="">请选择设备</option>
+                                {% for equipment in equipments %}
+                                <option value="{{ equipment.pk }}">
+                                    {{ equipment.name }} ({{ equipment.code }}) - {{ equipment.category.name }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label for="scheduled_date" class="form-label">计划检查日期 <span class="text-danger">*</span></label>
+                            <input type="date" class="form-control" id="scheduled_date" name="scheduled_date" required>
+                        </div>
+                    </div>
+
+                    <div class="alert alert-info" role="alert">
+                        <i class="bi bi-info-circle"></i> 创建巡检记录后，可以在检查完成时更新检查结果。
+                    </div>
+
+                    <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                        <a href="{% url 'equipment:inspection_list' %}" class="btn btn-secondary me-md-2">取消</a>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-save"></i> 创建巡检
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const today = new Date().toISOString().split('T')[0];
+    document.getElementById('scheduled_date').min = today;
+    document.getElementById('scheduled_date').value = today;
+});
+</script>
+{% endblock %}

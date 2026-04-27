@@ -1,0 +1,96 @@
+{% extends 'equipment/base.html' %}
+
+{% block title %}申请借用 - 设备管理系统{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center">
+            <h2><i class="bi bi-plus-circle"></i> 申请借用</h2>
+            <a href="{% url 'equipment:borrow_list' %}" class="btn btn-secondary">
+                <i class="bi bi-arrow-left"></i> 返回列表
+            </a>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-body">
+                <form method="post">
+                    {% csrf_token %}
+                    
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label for="equipment" class="form-label">选择设备 <span class="text-danger">*</span></label>
+                            <select class="form-select" id="equipment" name="equipment" required>
+                                <option value="">请选择可用设备</option>
+                                {% for equipment in equipments %}
+                                <option value="{{ equipment.pk }}">
+                                    {{ equipment.name }} ({{ equipment.code }}) - 
+                                    {% if equipment.classroom %}{{ equipment.classroom }}{% else %}未分配{% endif %}
+                                </option>
+                                {% endfor %}
+                            </select>
+                            <small class="text-muted">仅显示状态为"使用中"的设备</small>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="department" class="form-label">所属院系 <span class="text-danger">*</span></label>
+                            <select class="form-select" id="department" name="department" required>
+                                <option value="">请选择院系</option>
+                                {% for department in departments %}
+                                <option value="{{ department.pk }}">{{ department.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label for="borrow_date" class="form-label">借用日期 <span class="text-danger">*</span></label>
+                            <input type="date" class="form-control" id="borrow_date" name="borrow_date" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="expected_return_date" class="form-label">预计归还日期 <span class="text-danger">*</span></label>
+                            <input type="date" class="form-control" id="expected_return_date" name="expected_return_date" required>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="purpose" class="form-label">借用用途 <span class="text-danger">*</span></label>
+                        <textarea class="form-control" id="purpose" name="purpose" rows="4" required placeholder="请详细描述借用用途..."></textarea>
+                    </div>
+
+                    <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                        <a href="{% url 'equipment:borrow_list' %}" class="btn btn-secondary me-md-2">取消</a>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-send"></i> 提交申请
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const today = new Date().toISOString().split('T')[0];
+    document.getElementById('borrow_date').min = today;
+    document.getElementById('borrow_date').value = today;
+    
+    const expectedDate = document.getElementById('expected_return_date');
+    expectedDate.min = today;
+    
+    document.getElementById('borrow_date').addEventListener('change', function() {
+        expectedDate.min = this.value;
+        if (expectedDate.value && expectedDate.value < this.value) {
+            expectedDate.value = this.value;
+        }
+    });
+});
+</script>
+{% endblock %}

@@ -1,0 +1,195 @@
+{% extends 'equipment/base.html' %}
+
+{% block title %}盘点详情 - 设备管理系统{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center">
+            <h2><i class="bi bi-clipboard-check"></i> 盘点详情</h2>
+            <a href="{% url 'equipment:inventory_list' %}" class="btn btn-secondary">
+                <i class="bi bi-arrow-left"></i> 返回列表
+            </a>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-lg-6 mb-4">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-info-circle"></i> 盘点信息</h5>
+            </div>
+            <div class="card-body">
+                <table class="table table-borderless">
+                    <tr>
+                        <th style="width: 30%;">盘点单号：</th>
+                        <td><span class="badge bg-secondary">{{ inventory.inventory_number }}</span></td>
+                    </tr>
+                    <tr>
+                        <th>盘点标题：</th>
+                        <td>{{ inventory.title }}</td>
+                    </tr>
+                    <tr>
+                        <th>盘点院系：</th>
+                        <td>{{ inventory.department.name }}</td>
+                    </tr>
+                    <tr>
+                        <th>创建人：</th>
+                        <td>{{ inventory.created_by.username }}</td>
+                    </tr>
+                    <tr>
+                        <th>开始日期：</th>
+                        <td>{{ inventory.start_date|date:'Y-m-d' }}</td>
+                    </tr>
+                    <tr>
+                        <th>结束日期：</th>
+                        <td>{{ inventory.end_date|date:'Y-m-d'|default:'-' }}</td>
+                    </tr>
+                    <tr>
+                        <th>当前状态：</th>
+                        <td>
+                            <span class="badge 
+                                {% if inventory.status == 'COMPLETED' %}bg-success
+                                {% elif inventory.status == 'IN_PROGRESS' %}bg-warning
+                                {% elif inventory.status == 'PLANNED' %}bg-info{% endif %}">
+                                {{ inventory.get_status_display }}
+                            </span>
+                        </td>
+                    </tr>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-6 mb-4">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-bar-chart"></i> 盘点统计</h5>
+            </div>
+            <div class="card-body">
+                <div class="row text-center">
+                    <div class="col-3">
+                        <div class="p-3 bg-primary text-white rounded">
+                            <div style="font-size: 1.5rem; font-weight: bold;">{{ items|length }}</div>
+                            <div>盘点总数</div>
+                        </div>
+                    </div>
+                    <div class="col-3">
+                        <div class="p-3 bg-success text-white rounded">
+                            <div style="font-size: 1.5rem; font-weight: bold;">{{ matched_count }}</div>
+                            <div>账实相符</div>
+                        </div>
+                    </div>
+                    <div class="col-3">
+                        <div class="p-3 bg-danger text-white rounded">
+                            <div style="font-size: 1.5rem; font-weight: bold;">{{ missing_count }}</div>
+                            <div>盘亏</div>
+                        </div>
+                    </div>
+                    <div class="col-3">
+                        <div class="p-3 bg-warning text-white rounded">
+                            <div style="font-size: 1.5rem; font-weight: bold;">{{ extra_count|add:damaged_count }}</div>
+                            <div>问题</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        {% if inventory.description %}
+        <div class="card mt-4">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-file-text"></i> 盘点描述</h5>
+            </div>
+            <div class="card-body">
+                <p>{{ inventory.description }}</p>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-list-ul"></i> 盘点明细</h5>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-striped">
+                        <thead>
+                            <tr>
+                                <th>设备名称</th>
+                                <th>设备编号</th>
+                                <th>账面位置</th>
+                                <th>实际位置</th>
+                                <th>账面状态</th>
+                                <th>实际状态</th>
+                                <th>盘点结果</th>
+                                <th>备注</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for item in items %}
+                            <tr class="{% if item.status == 'MISSING' or item.status == 'DAMAGED' %}table-danger{% elif item.status == 'EXTRA' %}table-warning{% endif %}">
+                                <td>{{ item.equipment.name }}</td>
+                                <td>{{ item.equipment.code }}</td>
+                                <td>{{ item.expected_location|default:'-' }}</td>
+                                <td>{{ item.actual_location|default:'-' }}</td>
+                                <td>{{ item.get_expected_status_display }}</td>
+                                <td>{{ item.actual_status|default:'-' }}</td>
+                                <td>
+                                    <span class="badge 
+                                        {% if item.status == 'MATCHED' %}bg-success
+                                        {% elif item.status == 'MISSING' %}bg-danger
+                                        {% elif item.status == 'EXTRA' %}bg-warning
+                                        {% elif item.status == 'DAMAGED' %}bg-secondary{% endif %}">
+                                        {{ item.get_status_display }}
+                                    </span>
+                                </td>
+                                <td>{{ item.notes|default:'-' }}</td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="8" class="text-center">暂无盘点明细</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% if missing_count > 0 or extra_count > 0 or damaged_count > 0 %}
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="card border-danger">
+            <div class="card-header bg-danger text-white">
+                <h5 class="mb-0"><i class="bi bi-exclamation-triangle"></i> 盘点差异报告</h5>
+            </div>
+            <div class="card-body">
+                <div class="alert alert-warning" role="alert">
+                    <h6 class="alert-heading">盘点发现以下差异：</h6>
+                    <ul class="mb-0">
+                        {% if missing_count > 0 %}
+                        <li><strong>盘亏 {{ missing_count }} 台设备</strong> - 账面存在但实际未找到</li>
+                        {% endif %}
+                        {% if extra_count > 0 %}
+                        <li><strong>盘盈 {{ extra_count }} 台设备</strong> - 实际存在但账面未记录</li>
+                        {% endif %}
+                        {% if damaged_count > 0 %}
+                        <li><strong>损坏 {{ damaged_count }} 台设备</strong> - 设备状态与账面不符</li>
+                        {% endif %}
+                    </ul>
+                </div>
+                <p class="text-muted"><i class="bi bi-info-circle"></i> 建议：请针对差异设备进行详细核查，确认原因后进行相应的账务处理。</p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

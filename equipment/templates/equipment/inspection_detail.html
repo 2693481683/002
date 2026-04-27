@@ -1,0 +1,134 @@
+{% extends 'equipment/base.html' %}
+
+{% block title %}巡检详情 - 设备管理系统{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center">
+            <h2><i class="bi bi-clipboard-check"></i> 巡检详情</h2>
+            <a href="{% url 'equipment:inspection_list' %}" class="btn btn-secondary">
+                <i class="bi bi-arrow-left"></i> 返回列表
+            </a>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-lg-6 mb-4">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-info-circle"></i> 巡检信息</h5>
+            </div>
+            <div class="card-body">
+                <table class="table table-borderless">
+                    <tr>
+                        <th style="width: 30%;">巡检计划：</th>
+                        <td>{{ inspection.inspection_plan.name }}</td>
+                    </tr>
+                    <tr>
+                        <th>设备名称：</th>
+                        <td><a href="{% url 'equipment:equipment_detail' inspection.equipment.pk %}">{{ inspection.equipment.name }}</a></td>
+                    </tr>
+                    <tr>
+                        <th>设备编号：</th>
+                        <td>{{ inspection.equipment.code }}</td>
+                    </tr>
+                    <tr>
+                        <th>检查人：</th>
+                        <td>{{ inspection.inspector.username }}</td>
+                    </tr>
+                    <tr>
+                        <th>计划检查日期：</th>
+                        <td>{{ inspection.scheduled_date|date:'Y-m-d' }}</td>
+                    </tr>
+                    <tr>
+                        <th>实际检查日期：</th>
+                        <td>{{ inspection.actual_date|date:'Y-m-d'|default:'-' }}</td>
+                    </tr>
+                    <tr>
+                        <th>当前状态：</th>
+                        <td>
+                            <span class="badge 
+                                {% if inspection.status == 'COMPLETED' %}bg-success
+                                {% elif inspection.status == 'IN_PROGRESS' %}bg-warning
+                                {% elif inspection.status == 'PENDING' %}bg-info{% endif %}">
+                                {{ inspection.get_status_display }}
+                            </span>
+                        </td>
+                    </tr>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-6 mb-4">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-list-check"></i> 检查项目</h5>
+            </div>
+            <div class="card-body">
+                <p>{{ inspection.inspection_plan.check_items }}</p>
+            </div>
+        </div>
+
+        <div class="card mt-4">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-card-text"></i> 巡检计划描述</h5>
+            </div>
+            <div class="card-body">
+                <p>{{ inspection.inspection_plan.description|default:'-' }}</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% if inspection.check_results or inspection.issues_found or inspection.recommendations %}
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-file-text"></i> 检查结果</h5>
+            </div>
+            <div class="card-body">
+                {% if inspection.check_results %}
+                <div class="mb-3">
+                    <h6>检查结果</h6>
+                    <p>{{ inspection.check_results }}</p>
+                </div>
+                {% endif %}
+                
+                {% if inspection.issues_found %}
+                <div class="mb-3">
+                    <h6><span class="text-danger"><i class="bi bi-exclamation-triangle"></i> 发现的问题</span></h6>
+                    <p>{{ inspection.issues_found }}</p>
+                </div>
+                {% endif %}
+                
+                {% if inspection.recommendations %}
+                <div class="mb-3">
+                    <h6><span class="text-info"><i class="bi bi-info-circle"></i> 建议措施</span></h6>
+                    <p>{{ inspection.recommendations }}</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+{% if inspection.notes %}
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-sticky"></i> 备注</h5>
+            </div>
+            <div class="card-body">
+                <p>{{ inspection.notes }}</p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

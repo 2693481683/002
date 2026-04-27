@@ -1,0 +1,104 @@
+{% extends 'equipment/base.html' %}
+
+{% block title %}巡检记录 - 设备管理系统{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center">
+            <h2><i class="bi bi-clipboard-check"></i> 巡检记录</h2>
+            <a href="{% url 'equipment:inspection_add' %}" class="btn btn-primary">
+                <i class="bi bi-plus-circle"></i> 新建巡检
+            </a>
+        </div>
+    </div>
+</div>
+
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-body">
+                <form method="get" action="{% url 'equipment:inspection_list' %}">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label">搜索</label>
+                            <input type="text" name="search" class="form-control" placeholder="设备名称或巡检计划..." value="{{ search_query }}">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">状态</label>
+                            <select name="status" class="form-select">
+                                <option value="">全部状态</option>
+                                {% for status, display in status_choices %}
+                                <option value="{{ status }}" {% if status_filter == status %}selected{% endif %}>{{ display }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-2 d-flex align-items-end">
+                            <button type="submit" class="btn btn-primary w-100">
+                                <i class="bi bi-search"></i> 搜索
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-striped table-hover">
+                        <thead>
+                            <tr>
+                                <th>巡检计划</th>
+                                <th>设备名称</th>
+                                <th>检查人</th>
+                                <th>计划日期</th>
+                                <th>实际日期</th>
+                                <th>状态</th>
+                                <th>操作</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for inspection in inspections %}
+                            <tr class="{% if inspection.status == 'PENDING' and inspection.scheduled_date < today %}table-warning{% endif %}">
+                                <td>{{ inspection.inspection_plan.name }}</td>
+                                <td><a href="{% url 'equipment:inspection_detail' inspection.pk %}">{{ inspection.equipment.name }}</a></td>
+                                <td>{{ inspection.inspector.username }}</td>
+                                <td>{{ inspection.scheduled_date|date:'Y-m-d' }}</td>
+                                <td>{{ inspection.actual_date|date:'Y-m-d'|default:'-' }}</td>
+                                <td>
+                                    <span class="badge 
+                                        {% if inspection.status == 'COMPLETED' %}bg-success
+                                        {% elif inspection.status == 'IN_PROGRESS' %}bg-warning
+                                        {% elif inspection.status == 'PENDING' %}bg-info{% endif %}">
+                                        {{ inspection.get_status_display }}
+                                        {% if inspection.status == 'PENDING' and inspection.scheduled_date < today %}
+                                        <span class="ms-1"><i class="bi bi-exclamation-triangle"></i> 已超期</span>
+                                        {% endif %}
+                                    </span>
+                                </td>
+                                <td>
+                                    <div class="btn-group btn-group-sm" role="group">
+                                        <a href="{% url 'equipment:inspection_detail' inspection.pk %}" class="btn btn-info" title="查看详情">
+                                            <i class="bi bi-eye"></i>
+                                        </a>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="7" class="text-center">暂无巡检记录</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

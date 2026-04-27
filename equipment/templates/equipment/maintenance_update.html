@@ -1,0 +1,162 @@
+{% extends 'equipment/base.html' %}
+
+{% block title %}维修状态更新 - 设备管理系统{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center">
+            <h2><i class="bi bi-pencil"></i> 维修状态更新</h2>
+            <a href="{% url 'equipment:maintenance_detail' maintenance.pk %}" class="btn btn-secondary">
+                <i class="bi bi-arrow-left"></i> 返回详情
+            </a>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-lg-6 mb-4">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-info-circle"></i> 当前状态</h5>
+            </div>
+            <div class="card-body">
+                <table class="table table-borderless">
+                    <tr>
+                        <th style="width: 30%;">维修单号：</th>
+                        <td><span class="badge bg-secondary">{{ maintenance.maintenance_number }}</span></td>
+                    </tr>
+                    <tr>
+                        <th>设备名称：</th>
+                        <td>{{ maintenance.equipment.name }}</td>
+                    </tr>
+                    <tr>
+                        <th>维修类型：</th>
+                        <td>{{ maintenance.get_maintenance_type_display }}</td>
+                    </tr>
+                    <tr>
+                        <th>报修人：</th>
+                        <td>{{ maintenance.reporter.username }}</td>
+                    </tr>
+                    <tr>
+                        <th>当前状态：</th>
+                        <td>
+                            <span class="badge 
+                                {% if maintenance.status == 'COMPLETED' %}bg-success
+                                {% elif maintenance.status == 'IN_PROGRESS' %}bg-warning
+                                {% elif maintenance.status == 'REPORTED' %}bg-danger
+                                {% elif maintenance.status == 'ASSIGNED' %}bg-info{% endif %}">
+                                {{ maintenance.get_status_display }}
+                            </span>
+                        </td>
+                    </tr>
+                    <tr>
+                        <th>指派维修人员：</th>
+                        <td>{{ maintenance.assigned_technician.username|default:'未派单' }}</td>
+                    </tr>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-6 mb-4">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-file-text"></i> 问题描述</h5>
+            </div>
+            <div class="card-body">
+                <p>{{ maintenance.problem_description }}</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-ui-checks"></i> 状态更新</h5>
+            </div>
+            <div class="card-body">
+                <form method="post">
+                    {% csrf_token %}
+                    
+                    <div class="row mb-3">
+                        {% if maintenance.status == 'REPORTED' %}
+                        <div class="col-md-6">
+                            <label for="technician" class="form-label">指派维修人员</label>
+                            <select class="form-select" id="technician" name="technician">
+                                <option value="">请选择维修人员</option>
+                                {% for tech in technicians %}
+                                <option value="{{ tech.pk }}">{{ tech.username }}</option>
+                                {% endfor %}
+                            </select>
+                            <small class="text-muted">选择维修人员后点击"派单"</small>
+                        </div>
+                        {% endif %}
+                    </div>
+
+                    {% if maintenance.status == 'ASSIGNED' or maintenance.status == 'IN_PROGRESS' or maintenance.status == 'REPORTED' %}
+                    {% if maintenance.status != 'REPORTED' %}
+                    <div class="mb-3">
+                        <label for="solution_description" class="form-label">解决方法描述</label>
+                        <textarea class="form-control" id="solution_description" name="solution_description" rows="3" placeholder="请描述解决方法...">{{ maintenance.solution_description|default:'' }}</textarea>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="parts_replaced" class="form-label">更换零件</label>
+                        <textarea class="form-control" id="parts_replaced" name="parts_replaced" rows="2" placeholder="如有更换零件，请列出...">{{ maintenance.parts_replaced|default:'' }}</textarea>
+                    </div>
+
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label for="cost" class="form-label">维修费用</label>
+                            <div class="input-group">
+                                <span class="input-group-text">¥</span>
+                                <input type="number" step="0.01" class="form-control" id="cost" name="cost" min="0" value="{{ maintenance.cost|default:0 }}">
+                            </div>
+                        </div>
+                    </div>
+                    {% endif %}
+
+                    <div class="alert alert-info" role="alert">
+                        <i class="bi bi-info-circle"></i> 选择操作类型更新维修状态
+                    </div>
+
+                    <div class="d-flex flex-wrap gap-2">
+                        {% if maintenance.status == 'REPORTED' %}
+                        <button type="submit" name="action" value="assign" class="btn btn-info">
+                            <i class="bi bi-person-check"></i> 派单
+                        </button>
+                        {% endif %}
+                        
+                        {% if maintenance.status == 'ASSIGNED' %}
+                        <button type="submit" name="action" value="start" class="btn btn-warning">
+                            <i class="bi bi-play-circle"></i> 开始维修
+                        </button>
+                        {% endif %}
+                        
+                        {% if maintenance.status == 'IN_PROGRESS' or maintenance.status == 'ASSIGNED' %}
+                        <button type="submit" name="action" value="complete" class="btn btn-success">
+                            <i class="bi bi-check-circle"></i> 完成维修
+                        </button>
+                        {% endif %}
+                        
+                        <a href="{% url 'equipment:maintenance_detail' maintenance.pk %}" class="btn btn-secondary">
+                            <i class="bi bi-x"></i> 取消
+                        </a>
+                    </div>
+                    {% else %}
+                    <div class="alert alert-secondary" role="alert">
+                        <i class="bi bi-info-circle"></i> 该维修状态无需更新
+                    </div>
+                    <a href="{% url 'equipment:maintenance_detail' maintenance.pk %}" class="btn btn-secondary">
+                        <i class="bi bi-arrow-left"></i> 返回
+                    </a>
+                    {% endif %}
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

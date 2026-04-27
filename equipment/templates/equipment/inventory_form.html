@@ -1,0 +1,78 @@
+{% extends 'equipment/base.html' %}
+
+{% block title %}新建盘点 - 设备管理系统{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center">
+            <h2><i class="bi bi-plus-circle"></i> 新建盘点</h2>
+            <a href="{% url 'equipment:inventory_list' %}" class="btn btn-secondary">
+                <i class="bi bi-arrow-left"></i> 返回列表
+            </a>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-body">
+                <form method="post">
+                    {% csrf_token %}
+                    
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label for="title" class="form-label">盘点标题 <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="title" name="title" required placeholder="例如：2026年第一季度设备盘点">
+                        </div>
+                        <div class="col-md-6">
+                            <label for="department" class="form-label">盘点院系 <span class="text-danger">*</span></label>
+                            <select class="form-select" id="department" name="department" required>
+                                <option value="">请选择院系</option>
+                                {% for department in departments %}
+                                <option value="{{ department.pk }}">{{ department.name }}</option>
+                                {% endfor %}
+                            </select>
+                            <small class="text-muted">系统将自动加载该院系的所有设备进行盘点</small>
+                        </div>
+                    </div>
+
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label for="start_date" class="form-label">开始日期 <span class="text-danger">*</span></label>
+                            <input type="date" class="form-control" id="start_date" name="start_date" required>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="description" class="form-label">盘点描述</label>
+                        <textarea class="form-control" id="description" name="description" rows="3" placeholder="请输入盘点描述或注意事项..."></textarea>
+                    </div>
+
+                    <div class="alert alert-info" role="alert">
+                        <i class="bi bi-info-circle"></i> 创建盘点计划后，系统将自动加载所选院系的所有设备作为盘点明细。您可以在盘点过程中更新实际位置和状态。
+                    </div>
+
+                    <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                        <a href="{% url 'equipment:inventory_list' %}" class="btn btn-secondary me-md-2">取消</a>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-save"></i> 创建盘点计划
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const today = new Date().toISOString().split('T')[0];
+    document.getElementById('start_date').min = today;
+    document.getElementById('start_date').value = today;
+});
+</script>
+{% endblock %}

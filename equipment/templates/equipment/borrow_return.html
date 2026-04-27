@@ -1,0 +1,137 @@
+{% extends 'equipment/base.html' %}
+
+{% block title %}设备归还 - 设备管理系统{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center">
+            <h2><i class="bi bi-arrow-return-left"></i> 设备归还</h2>
+            <a href="{% url 'equipment:borrow_detail' borrow.pk %}" class="btn btn-secondary">
+                <i class="bi bi-arrow-left"></i> 返回详情
+            </a>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-lg-6 mb-4">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-info-circle"></i> 借用信息</h5>
+            </div>
+            <div class="card-body">
+                <table class="table table-borderless">
+                    <tr>
+                        <th style="width: 30%;">借用单号：</th>
+                        <td><span class="badge bg-secondary">{{ borrow.borrow_number }}</span></td>
+                    </tr>
+                    <tr>
+                        <th>设备名称：</th>
+                        <td>{{ borrow.equipment.name }}</td>
+                    </tr>
+                    <tr>
+                        <th>设备编号：</th>
+                        <td>{{ borrow.equipment.code }}</td>
+                    </tr>
+                    <tr>
+                        <th>借用人：</th>
+                        <td>{{ borrow.borrower.username }}</td>
+                    </tr>
+                    <tr>
+                        <th>借用日期：</th>
+                        <td>{{ borrow.borrow_date|date:'Y-m-d' }}</td>
+                    </tr>
+                    <tr>
+                        <th>预计归还：</th>
+                        <td>{{ borrow.expected_return_date|date:'Y-m-d' }}</td>
+                    </tr>
+                    <tr>
+                        <th>使用天数：</th>
+                        <td>{{ borrow.borrow_date|timesince }}</td>
+                    </tr>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-6 mb-4">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-check2-circle"></i> 归还检查</h5>
+            </div>
+            <div class="card-body">
+                <div class="mb-3">
+                    <h6>超期检查</h6>
+                    {% if borrow.expected_return_date < today %}
+                    <div class="alert alert-danger" role="alert">
+                        <i class="bi bi-exclamation-triangle"></i> <strong>已超期：</strong>该设备已超期 {{ borrow.expected_return_date|timesince }} 未归还
+                    </div>
+                    {% else %}
+                    <div class="alert alert-success" role="alert">
+                        <i class="bi bi-check-circle"></i> 正常：未超期，距离归还日期还有 {{ borrow.expected_return_date|timeuntil }}
+                    </div>
+                    {% endif %}
+                </div>
+
+                <div class="mb-3">
+                    <h6>设备状态</h6>
+                    <table class="table table-borderless">
+                        <tr>
+                            <th style="width: 30%;">当前状态：</th>
+                            <td><span class="badge bg-warning">已借出</span></td>
+                        </tr>
+                        <tr>
+                            <th>原位置：</th>
+                            <td>{{ borrow.equipment.classroom|default:'未分配' }}</td>
+                        </tr>
+                    </table>
+                </div>
+
+                <div class="alert alert-info" role="alert">
+                    <i class="bi bi-info-circle"></i> 归还后设备状态将恢复为"使用中"，并自动记录实际归还日期。
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-clipboard-check"></i> 归还确认</h5>
+            </div>
+            <div class="card-body">
+                <form method="post">
+                    {% csrf_token %}
+                    
+                    <div class="mb-3">
+                        <label class="form-label">归还检查备注</label>
+                        <textarea class="form-control" name="notes" rows="3" placeholder="请输入设备归还时的检查情况（可选）..."></textarea>
+                    </div>
+
+                    <div class="alert alert-warning" role="alert">
+                        <i class="bi bi-exclamation-triangle"></i> <strong>请确认：</strong>
+                        <ul class="mb-0 mt-2">
+                            <li>设备外观是否完好</li>
+                            <li>设备功能是否正常</li>
+                            <li>配件是否齐全</li>
+                            <li>是否有损坏情况</li>
+                        </ul>
+                    </div>
+
+                    <div class="d-flex flex-wrap gap-2">
+                        <button type="submit" class="btn btn-success">
+                            <i class="bi bi-check-circle"></i> 确认归还
+                        </button>
+                        <a href="{% url 'equipment:borrow_detail' borrow.pk %}" class="btn btn-secondary">
+                            <i class="bi bi-x"></i> 取消
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

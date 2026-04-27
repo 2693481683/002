@@ -1,0 +1,168 @@
+{% extends 'equipment/base.html' %}
+
+{% block title %}新建采购申请 - 设备管理系统{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center">
+            <h2><i class="bi bi-plus-circle"></i> 新建采购申请</h2>
+            <a href="{% url 'equipment:purchase_list' %}" class="btn btn-secondary">
+                <i class="bi bi-arrow-left"></i> 返回列表
+            </a>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-body">
+                <form method="post" id="purchaseForm">
+                    {% csrf_token %}
+                    
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label for="title" class="form-label">申请标题 <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="title" name="title" required placeholder="例如：2026年计算机学院设备采购申请">
+                        </div>
+                        <div class="col-md-6">
+                            <label for="department" class="form-label">申请院系 <span class="text-danger">*</span></label>
+                            <select class="form-select" id="department" name="department" required>
+                                <option value="">请选择院系</option>
+                                {% for department in departments %}
+                                <option value="{{ department.pk }}">{{ department.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="description" class="form-label">申请描述 <span class="text-danger">*</span></label>
+                        <textarea class="form-control" id="description" name="description" rows="3" required placeholder="请详细描述采购原因、用途等..."></textarea>
+                    </div>
+
+                    <hr>
+
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <h5><i class="bi bi-list-ul"></i> 采购明细</h5>
+                            <button type="button" class="btn btn-success btn-sm" onclick="addItem()">
+                                <i class="bi bi-plus"></i> 添加设备
+                            </button>
+                        </div>
+                        
+                        <div id="itemsContainer">
+                        </div>
+                    </div>
+
+                    <hr>
+
+                    <div class="mb-3">
+                        <label for="total_amount" class="form-label">总金额 <span class="text-danger">*</span></label>
+                        <div class="input-group">
+                            <span class="input-group-text">¥</span>
+                            <input type="number" step="0.01" class="form-control" id="total_amount" name="total_amount" required readonly>
+                        </div>
+                        <small class="text-muted">系统将根据采购明细自动计算</small>
+                    </div>
+
+                    <input type="hidden" name="item_count" id="item_count" value="0">
+
+                    <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                        <a href="{% url 'equipment:purchase_list' %}" class="btn btn-secondary me-md-2">取消</a>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-save"></i> 提交申请
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let itemIndex = 0;
+
+function addItem() {
+    const container = document.getElementById('itemsContainer');
+    const itemHtml = `
+        <div class="card mb-3 item-card" data-index="${itemIndex}">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span>设备 ${itemIndex + 1}</span>
+                <button type="button" class="btn btn-danger btn-sm" onclick="removeItem(${itemIndex})">
+                    <i class="bi bi-trash"></i> 删除
+                </button>
+            </div>
+            <div class="card-body">
+                <div class="row g-3">
+                    <div class="col-md-4">
+                        <label class="form-label">设备名称 <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control item-name" name="item_${itemIndex}_name" required placeholder="例如：台式计算机">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">设备类别 <span class="text-danger">*</span></label>
+                        <select class="form-select item-category" name="item_${itemIndex}_category" required>
+                            <option value="">请选择类别</option>
+                            {% for category in categories %}
+                            <option value="{{ category.pk }}">{{ category.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label">数量 <span class="text-danger">*</span></label>
+                        <input type="number" class="form-control item-quantity" name="item_${itemIndex}_quantity" min="1" value="1" onchange="calculateTotal()">
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label">单价 <span class="text-danger">*</span></label>
+                        <input type="number" step="0.01" class="form-control item-price" name="item_${itemIndex}_unit_price" min="0" onchange="calculateTotal()">
+                    </div>
+                </div>
+                <div class="row g-3 mt-2">
+                    <div class="col-md-3">
+                        <label class="form-label">品牌</label>
+                        <input type="text" class="form-control" name="item_${itemIndex}_brand" placeholder="例如：联想">
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">型号</label>
+                        <input type="text" class="form-control" name="item_${itemIndex}_model" placeholder="例如：ThinkCentre M90a">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">用途</label>
+                        <input type="text" class="form-control" name="item_${itemIndex}_purpose" placeholder="例如：多媒体教学使用">
+                    </div>
+                </div>
+            </div>
+        </div>
+    `;
+    container.insertAdjacentHTML('beforeend', itemHtml);
+    itemIndex++;
+    document.getElementById('item_count').value = itemIndex;
+}
+
+function removeItem(index) {
+    const item = document.querySelector(`.item-card[data-index="${index}"]`);
+    if (item) {
+        item.remove();
+        calculateTotal();
+    }
+}
+
+function calculateTotal() {
+    let total = 0;
+    const items = document.querySelectorAll('.item-card');
+    items.forEach(item => {
+        const quantity = parseFloat(item.querySelector('.item-quantity').value) || 0;
+        const price = parseFloat(item.querySelector('.item-price').value) || 0;
+        total += quantity * price;
+    });
+    document.getElementById('total_amount').value = total.toFixed(2);
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+    addItem();
+});
+</script>
+{% endblock %}

@@ -1,0 +1,111 @@
+{% extends 'equipment/base.html' %}
+
+{% block title %}采购申请 - 设备管理系统{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center">
+            <h2><i class="bi bi-cart-check"></i> 采购申请</h2>
+            <a href="{% url 'equipment:purchase_add' %}" class="btn btn-primary">
+                <i class="bi bi-plus-circle"></i> 新建申请
+            </a>
+        </div>
+    </div>
+</div>
+
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-body">
+                <form method="get" action="{% url 'equipment:purchase_list' %}">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label">搜索</label>
+                            <input type="text" name="search" class="form-control" placeholder="申请标题或单号..." value="{{ search_query }}">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">状态</label>
+                            <select name="status" class="form-select">
+                                <option value="">全部状态</option>
+                                {% for status, display in status_choices %}
+                                <option value="{{ status }}" {% if status_filter == status %}selected{% endif %}>{{ display }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-2 d-flex align-items-end">
+                            <button type="submit" class="btn btn-primary w-100">
+                                <i class="bi bi-search"></i> 搜索
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-striped table-hover">
+                        <thead>
+                            <tr>
+                                <th>申请单号</th>
+                                <th>申请标题</th>
+                                <th>申请院系</th>
+                                <th>申请人</th>
+                                <th>总金额</th>
+                                <th>状态</th>
+                                <th>申请日期</th>
+                                <th>操作</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for purchase in purchases %}
+                            <tr>
+                                <td><span class="badge bg-secondary">{{ purchase.request_number }}</span></td>
+                                <td><a href="{% url 'equipment:purchase_detail' purchase.pk %}">{{ purchase.title }}</a></td>
+                                <td>{{ purchase.department.name }}</td>
+                                <td>{{ purchase.requester.username }}</td>
+                                <td>¥{{ purchase.total_amount }}</td>
+                                <td>
+                                    <span class="badge 
+                                        {% if purchase.status == 'APPROVED' %}bg-success
+                                        {% elif purchase.status == 'REJECTED' %}bg-danger
+                                        {% elif purchase.status == 'PENDING_APPROVAL' or purchase.status == 'DEPARTMENT_APPROVED' %}bg-warning
+                                        {% elif purchase.status == 'IN_PROCUREMENT' %}bg-info
+                                        {% elif purchase.status == 'RECEIVED' %}bg-primary
+                                        {% else %}bg-secondary{% endif %}">
+                                        {{ purchase.get_status_display }}
+                                    </span>
+                                </td>
+                                <td>{{ purchase.request_date|date:'Y-m-d' }}</td>
+                                <td>
+                                    <div class="btn-group btn-group-sm" role="group">
+                                        <a href="{% url 'equipment:purchase_detail' purchase.pk %}" class="btn btn-info" title="查看详情">
+                                            <i class="bi bi-eye"></i>
+                                        </a>
+                                        {% if purchase.status == 'DRAFT' or purchase.status == 'PENDING_APPROVAL' %}
+                                        <a href="{% url 'equipment:purchase_approve' purchase.pk %}" class="btn btn-warning" title="提交审批">
+                                            <i class="bi bi-send"></i>
+                                        </a>
+                                        {% endif %}
+                                    </div>
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="8" class="text-center">暂无采购申请数据</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

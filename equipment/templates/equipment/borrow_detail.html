@@ -1,0 +1,185 @@
+{% extends 'equipment/base.html' %}
+
+{% block title %}借用详情 - 设备管理系统{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center">
+            <h2><i class="bi bi-arrow-left-right"></i> 借用详情</h2>
+            <div>
+                {% if borrow.status == 'PENDING' %}
+                <a href="{% url 'equipment:borrow_approve' borrow.pk %}" class="btn btn-warning">
+                    <i class="bi bi-check2-square"></i> 审批
+                </a>
+                {% endif %}
+                {% if borrow.status == 'BORROWED' %}
+                <a href="{% url 'equipment:borrow_return' borrow.pk %}" class="btn btn-success">
+                    <i class="bi bi-arrow-return-left"></i> 归还
+                </a>
+                {% endif %}
+                <a href="{% url 'equipment:borrow_list' %}" class="btn btn-secondary">
+                    <i class="bi bi-arrow-left"></i> 返回列表
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-lg-6 mb-4">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-info-circle"></i> 借用信息</h5>
+            </div>
+            <div class="card-body">
+                <table class="table table-borderless">
+                    <tr>
+                        <th style="width: 30%;">借用单号：</th>
+                        <td><span class="badge bg-secondary">{{ borrow.borrow_number }}</span></td>
+                    </tr>
+                    <tr>
+                        <th>设备名称：</th>
+                        <td><a href="{% url 'equipment:equipment_detail' borrow.equipment.pk %}">{{ borrow.equipment.name }}</a></td>
+                    </tr>
+                    <tr>
+                        <th>设备编号：</th>
+                        <td>{{ borrow.equipment.code }}</td>
+                    </tr>
+                    <tr>
+                        <th>借用人：</th>
+                        <td>{{ borrow.borrower.username }}</td>
+                    </tr>
+                    <tr>
+                        <th>所属院系：</th>
+                        <td>{{ borrow.borrower_department.name }}</td>
+                    </tr>
+                    <tr>
+                        <th>借用用途：</th>
+                        <td>{{ borrow.purpose }}</td>
+                    </tr>
+                    <tr>
+                        <th>当前状态：</th>
+                        <td>
+                            <span class="badge 
+                                {% if borrow.status == 'RETURNED' %}bg-success
+                                {% elif borrow.status == 'BORROWED' %}
+                                    {% if borrow.expected_return_date < today %}bg-danger
+                                    {% else %}bg-warning{% endif %}
+                                {% elif borrow.status == 'PENDING' %}bg-info
+                                {% elif borrow.status == 'REJECTED' %}bg-secondary{% endif %}">
+                                {{ borrow.get_status_display }}
+                                {% if borrow.status == 'BORROWED' and borrow.expected_return_date < today %}
+                                <span class="ms-1"><i class="bi bi-exclamation-triangle"></i> 已超期</span>
+                                {% endif %}
+                            </span>
+                        </td>
+                    </tr>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-6 mb-4">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-calendar3"></i> 时间信息</h5>
+            </div>
+            <div class="card-body">
+                <table class="table table-borderless">
+                    <tr>
+                        <th style="width: 30%;">借用日期：</th>
+                        <td>{{ borrow.borrow_date|date:'Y-m-d' }}</td>
+                    </tr>
+                    <tr>
+                        <th>预计归还日期：</th>
+                        <td>{{ borrow.expected_return_date|date:'Y-m-d' }}</td>
+                    </tr>
+                    <tr>
+                        <th>实际归还日期：</th>
+                        <td>{{ borrow.actual_return_date|date:'Y-m-d'|default:'<span class="text-muted">未归还</span>' }}</td>
+                    </tr>
+                    <tr>
+                        <th>使用天数：</th>
+                        <td>
+                            {% if borrow.actual_return_date %}
+                            {{ borrow.actual_return_date|timeuntil:borrow.borrow_date }}
+                            {% else %}
+                            <span class="text-muted">使用中</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                </table>
+                
+                {% if borrow.status == 'BORROWED' and borrow.expected_return_date < today %}
+                <div class="alert alert-danger" role="alert">
+                    <i class="bi bi-exclamation-triangle"></i> <strong>超期提醒：</strong>该设备已超期未归还，请及时处理！
+                </div>
+                {% elif borrow.status == 'BORROWED' %}
+                <div class="alert alert-info" role="alert">
+                    <i class="bi bi-info-circle"></i> 设备正在使用中
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-12 mb-4">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-file-text"></i> 借用用途</h5>
+            </div>
+            <div class="card-body">
+                <p>{{ borrow.purpose }}</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% if borrow.approver %}
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-check2-circle"></i> 审批信息</h5>
+            </div>
+            <div class="card-body">
+                <table class="table table-borderless">
+                    <tr>
+                        <th style="width: 30%;">审批人：</th>
+                        <td>{{ borrow.approver.username }}</td>
+                    </tr>
+                    <tr>
+                        <th>审批时间：</th>
+                        <td>{{ borrow.approval_time|date:'Y-m-d H:i' }}</td>
+                    </tr>
+                    {% if borrow.approval_comment %}
+                    <tr>
+                        <th>审批意见：</th>
+                        <td>{{ borrow.approval_comment }}</td>
+                    </tr>
+                    {% endif %}
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+{% if borrow.notes %}
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-sticky"></i> 备注</h5>
+            </div>
+            <div class="card-body">
+                <p>{{ borrow.notes }}</p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

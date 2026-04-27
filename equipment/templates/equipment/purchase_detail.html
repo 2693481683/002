@@ -1,0 +1,207 @@
+{% extends 'equipment/base.html' %}
+
+{% block title %}采购申请详情 - 设备管理系统{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center">
+            <h2><i class="bi bi-cart-check"></i> 采购申请详情</h2>
+            <div>
+                {% if purchase.status == 'DRAFT' or purchase.status == 'PENDING_APPROVAL' %}
+                <a href="{% url 'equipment:purchase_approve' purchase.pk %}" class="btn btn-warning">
+                    <i class="bi bi-send"></i> 提交审批
+                </a>
+                {% endif %}
+                <a href="{% url 'equipment:purchase_list' %}" class="btn btn-secondary">
+                    <i class="bi bi-arrow-left"></i> 返回列表
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-lg-6 mb-4">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-info-circle"></i> 基本信息</h5>
+            </div>
+            <div class="card-body">
+                <table class="table table-borderless">
+                    <tr>
+                        <th style="width: 30%;">申请单号：</th>
+                        <td><span class="badge bg-secondary">{{ purchase.request_number }}</span></td>
+                    </tr>
+                    <tr>
+                        <th>申请标题：</th>
+                        <td>{{ purchase.title }}</td>
+                    </tr>
+                    <tr>
+                        <th>申请院系：</th>
+                        <td>{{ purchase.department.name }}</td>
+                    </tr>
+                    <tr>
+                        <th>申请人：</th>
+                        <td>{{ purchase.requester.username }}</td>
+                    </tr>
+                    <tr>
+                        <th>申请日期：</th>
+                        <td>{{ purchase.request_date|date:'Y-m-d' }}</td>
+                    </tr>
+                    <tr>
+                        <th>当前状态：</th>
+                        <td>
+                            <span class="badge 
+                                {% if purchase.status == 'APPROVED' %}bg-success
+                                {% elif purchase.status == 'REJECTED' %}bg-danger
+                                {% elif purchase.status == 'PENDING_APPROVAL' or purchase.status == 'DEPARTMENT_APPROVED' %}bg-warning
+                                {% elif purchase.status == 'IN_PROCUREMENT' %}bg-info
+                                {% elif purchase.status == 'RECEIVED' %}bg-primary
+                                {% else %}bg-secondary{% endif %}">
+                                {{ purchase.get_status_display }}
+                            </span>
+                        </td>
+                    </tr>
+                    <tr>
+                        <th>总金额：</th>
+                        <td><strong class="text-danger">¥{{ purchase.total_amount }}</strong></td>
+                    </tr>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-6 mb-4">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-file-text"></i> 申请描述</h5>
+            </div>
+            <div class="card-body">
+                <p>{{ purchase.description }}</p>
+            </div>
+        </div>
+
+        {% if purchase.budget %}
+        <div class="card mt-4">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-cash-stack"></i> 关联预算</h5>
+            </div>
+            <div class="card-body">
+                <table class="table table-borderless">
+                    <tr>
+                        <th style="width: 30%;">年度预算：</th>
+                        <td>{{ purchase.budget.year }}年 - {{ purchase.budget.department.name }}</td>
+                    </tr>
+                    <tr>
+                        <th>预算总额：</th>
+                        <td>¥{{ purchase.budget.total_amount }}</td>
+                    </tr>
+                    <tr>
+                        <th>已使用：</th>
+                        <td>¥{{ purchase.budget.used_amount }}</td>
+                    </tr>
+                    <tr>
+                        <th>剩余金额：</th>
+                        <td class="{% if purchase.budget.remaining_amount < purchase.total_amount %}text-danger{% else %}text-success{% endif %}">
+                            ¥{{ purchase.budget.remaining_amount }}
+                        </td>
+                    </tr>
+                </table>
+                {% if purchase.budget.remaining_amount < purchase.total_amount %}
+                <div class="alert alert-danger" role="alert">
+                    <i class="bi bi-exclamation-triangle"></i> 预算不足！当前剩余预算不足以支付此申请。
+                </div>
+                {% endif %}
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-12 mb-4">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-list-ul"></i> 采购明细</h5>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-striped">
+                        <thead>
+                            <tr>
+                                <th>设备名称</th>
+                                <th>设备类别</th>
+                                <th>品牌型号</th>
+                                <th>数量</th>
+                                <th>单价</th>
+                                <th>总价</th>
+                                <th>用途</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for item in items %}
+                            <tr>
+                                <td>{{ item.equipment_name }}</td>
+                                <td>{{ item.category.name }}</td>
+                                <td>{% if item.brand %}{{ item.brand }}{% endif %} {% if item.model %}{{ item.model }}{% endif %}</td>
+                                <td>{{ item.quantity }}</td>
+                                <td>¥{{ item.unit_price }}</td>
+                                <td>¥{{ item.total_price }}</td>
+                                <td>{{ item.purpose|default:'-' }}</td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="7" class="text-center">暂无明细数据</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                        <tfoot>
+                            <tr class="table-active">
+                                <td colspan="5" class="text-end"><strong>合计：</strong></td>
+                                <td><strong class="text-danger">¥{{ purchase.total_amount }}</strong></td>
+                                <td></td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% if purchase.department_approver or purchase.admin_approver %}
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-check2-circle"></i> 审批记录</h5>
+            </div>
+            <div class="card-body">
+                {% if purchase.department_approver %}
+                <div class="border-start border-4 border-info pl-3 mb-3">
+                    <h6>院系审批</h6>
+                    <p><strong>审批人：</strong>{{ purchase.department_approver.username }}</p>
+                    <p><strong>审批时间：</strong>{{ purchase.department_approval_time|date:'Y-m-d H:i' }}</p>
+                    {% if purchase.department_approval_comment %}
+                    <p><strong>审批意见：</strong>{{ purchase.department_approval_comment }}</p>
+                    {% endif %}
+                </div>
+                {% endif %}
+                
+                {% if purchase.admin_approver %}
+                <div class="border-start border-4 border-success pl-3">
+                    <h6>管理部门审批</h6>
+                    <p><strong>审批人：</strong>{{ purchase.admin_approver.username }}</p>
+                    <p><strong>审批时间：</strong>{{ purchase.admin_approval_time|date:'Y-m-d H:i' }}</p>
+                    {% if purchase.admin_approval_comment %}
+                    <p><strong>审批意见：</strong>{{ purchase.admin_approval_comment }}</p>
+                    {% endif %}
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,145 @@
+{% extends 'equipment/base.html' %}
+
+{% block title %}{% if equipment %}编辑设备{% else %}添加设备{% endif %} - 设备管理系统{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center">
+            <h2><i class="bi bi-{% if equipment %}pencil{% else %}plus-circle{% endif %}"></i> {% if equipment %}编辑设备{% else %}添加设备{% endif %}</h2>
+            <a href="{% url 'equipment:equipment_list' %}" class="btn btn-secondary">
+                <i class="bi bi-arrow-left"></i> 返回列表
+            </a>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-body">
+                <form method="post">
+                    {% csrf_token %}
+                    
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label for="name" class="form-label">设备名称 <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="name" name="name" required value="{{ equipment.name|default:'' }}">
+                        </div>
+                        <div class="col-md-6">
+                            <label for="code" class="form-label">设备编号 <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="code" name="code" required value="{{ equipment.code|default:'' }}">
+                        </div>
+                    </div>
+
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label for="category" class="form-label">设备类别 <span class="text-danger">*</span></label>
+                            <select class="form-select" id="category" name="category" required>
+                                <option value="">请选择类别</option>
+                                {% for category in categories %}
+                                <option value="{{ category.pk }}" {% if equipment and equipment.category.pk == category.pk %}selected{% endif %}>
+                                    {{ category.name }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="brand" class="form-label">品牌</label>
+                            <input type="text" class="form-control" id="brand" name="brand" value="{{ equipment.brand|default:'' }}">
+                        </div>
+                    </div>
+
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label for="model" class="form-label">型号</label>
+                            <input type="text" class="form-control" id="model" name="model" value="{{ equipment.model|default:'' }}">
+                        </div>
+                        <div class="col-md-6">
+                            <label for="serial_number" class="form-label">序列号</label>
+                            <input type="text" class="form-control" id="serial_number" name="serial_number" value="{{ equipment.serial_number|default:'' }}">
+                        </div>
+                    </div>
+
+                    <hr>
+
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label for="purchase_date" class="form-label">购买日期 <span class="text-danger">*</span></label>
+                            <input type="date" class="form-control" id="purchase_date" name="purchase_date" required value="{{ equipment.purchase_date|date:'Y-m-d'|default:'' }}">
+                        </div>
+                        <div class="col-md-6">
+                            <label for="purchase_price" class="form-label">购买价格 <span class="text-danger">*</span></label>
+                            <input type="number" step="0.01" class="form-control" id="purchase_price" name="purchase_price" required value="{{ equipment.purchase_price|default:'' }}">
+                        </div>
+                    </div>
+
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label for="supplier" class="form-label">供应商</label>
+                            <input type="text" class="form-control" id="supplier" name="supplier" value="{{ equipment.supplier|default:'' }}">
+                        </div>
+                        <div class="col-md-6">
+                            <label for="warranty_expire_date" class="form-label">质保到期日</label>
+                            <input type="date" class="form-control" id="warranty_expire_date" name="warranty_expire_date" value="{{ equipment.warranty_expire_date|date:'Y-m-d'|default:'' }}">
+                        </div>
+                    </div>
+
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label for="expected_lifetime_years" class="form-label">预计使用年限</label>
+                            <input type="number" class="form-control" id="expected_lifetime_years" name="expected_lifetime_years" value="{{ equipment.expected_lifetime_years|default:5 }}">
+                        </div>
+                        {% if equipment %}
+                        <div class="col-md-6">
+                            <label for="current_status" class="form-label">当前状态</label>
+                            <select class="form-select" id="current_status" name="current_status">
+                                {% for status, display in status_choices %}
+                                <option value="{{ status }}" {% if equipment.current_status == status %}selected{% endif %}>
+                                    {{ display }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        {% endif %}
+                    </div>
+
+                    <hr>
+
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label for="classroom" class="form-label">所在教室</label>
+                            <select class="form-select" id="classroom" name="classroom">
+                                <option value="">未分配</option>
+                                {% for classroom in classrooms %}
+                                <option value="{{ classroom.pk }}" {% if equipment and equipment.classroom and equipment.classroom.pk == classroom.pk %}selected{% endif %}>
+                                    {{ classroom }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="department" class="form-label">所属院系</label>
+                            <select class="form-select" id="department" name="department">
+                                <option value="">未分配</option>
+                                {% for department in departments %}
+                                <option value="{{ department.pk }}" {% if equipment and equipment.department and equipment.department.pk == department.pk %}selected{% endif %}>
+                                    {{ department.name }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                        <a href="{% url 'equipment:equipment_list' %}" class="btn btn-secondary me-md-2">取消</a>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-save"></i> 保存
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

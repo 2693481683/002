@@ -1,0 +1,128 @@
+{% extends 'equipment/base.html' %}
+
+{% block title %}报废处置 - 设备管理系统{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center">
+            <h2><i class="bi bi-trash"></i> 报废处置</h2>
+            <a href="{% url 'equipment:disposal_add' %}" class="btn btn-primary">
+                <i class="bi bi-plus-circle"></i> 新建申请
+            </a>
+        </div>
+    </div>
+</div>
+
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-body">
+                <form method="get" action="{% url 'equipment:disposal_list' %}">
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <label class="form-label">搜索</label>
+                            <input type="text" name="search" class="form-control" placeholder="设备名称或处置单号..." value="{{ search_query }}">
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">状态</label>
+                            <select name="status" class="form-select">
+                                <option value="">全部状态</option>
+                                {% for status, display in status_choices %}
+                                <option value="{{ status }}" {% if status_filter == status %}selected{% endif %}>{{ display }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">处置类型</label>
+                            <select name="type" class="form-select">
+                                <option value="">全部类型</option>
+                                {% for type, display in type_choices %}
+                                <option value="{{ type }}" {% if type_filter == type %}selected{% endif %}>{{ display }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-2 d-flex align-items-end">
+                            <button type="submit" class="btn btn-primary w-100">
+                                <i class="bi bi-search"></i> 搜索
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-striped table-hover">
+                        <thead>
+                            <tr>
+                                <th>处置单号</th>
+                                <th>设备名称</th>
+                                <th>处置类型</th>
+                                <th>申请人</th>
+                                <th>申请日期</th>
+                                <th>评估价值</th>
+                                <th>实际价值</th>
+                                <th>状态</th>
+                                <th>操作</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for disposal in disposals %}
+                            <tr>
+                                <td><span class="badge bg-secondary">{{ disposal.disposal_number }}</span></td>
+                                <td><a href="{% url 'equipment:disposal_detail' disposal.pk %}">{{ disposal.equipment.name }}</a></td>
+                                <td>
+                                    <span class="badge 
+                                        {% if disposal.disposal_type == 'SCRAP' %}bg-danger
+                                        {% elif disposal.disposal_type == 'TRANSFER' %}bg-info
+                                        {% elif disposal.disposal_type == 'DONATION' %}bg-success
+                                        {% elif disposal.disposal_type == 'LOSS' %}bg-warning{% endif %}">
+                                        {{ disposal.get_disposal_type_display }}
+                                    </span>
+                                </td>
+                                <td>{{ disposal.applicant.username }}</td>
+                                <td>{{ disposal.application_date|date:'Y-m-d' }}</td>
+                                <td>¥{{ disposal.estimated_value }}</td>
+                                <td>{% if disposal.actual_value %}¥{{ disposal.actual_value }}{% else %}-{% endif %}</td>
+                                <td>
+                                    <span class="badge 
+                                        {% if disposal.status == 'COMPLETED' %}bg-success
+                                        {% elif disposal.status == 'APPROVED' %}bg-info
+                                        {% elif disposal.status == 'PENDING' %}bg-warning
+                                        {% elif disposal.status == 'REJECTED' %}bg-secondary{% endif %}">
+                                        {{ disposal.get_status_display }}
+                                    </span>
+                                </td>
+                                <td>
+                                    <div class="btn-group btn-group-sm" role="group">
+                                        <a href="{% url 'equipment:disposal_detail' disposal.pk %}" class="btn btn-info" title="查看详情">
+                                            <i class="bi bi-eye"></i>
+                                        </a>
+                                        {% if disposal.status == 'PENDING' %}
+                                        <a href="{% url 'equipment:disposal_approve' disposal.pk %}" class="btn btn-warning" title="审批">
+                                            <i class="bi bi-check2-square"></i>
+                                        </a>
+                                        {% endif %}
+                                    </div>
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="9" class="text-center">暂无处置记录</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

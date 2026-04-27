@@ -1,0 +1,147 @@
+{% extends 'equipment/base.html' %}
+
+{% block title %}预算详情 - 设备管理系统{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center">
+            <h2><i class="bi bi-cash-stack"></i> 预算详情</h2>
+            <a href="{% url 'equipment:budget_list' %}" class="btn btn-secondary">
+                <i class="bi bi-arrow-left"></i> 返回列表
+            </a>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-lg-6 mb-4">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-info-circle"></i> 基本信息</h5>
+            </div>
+            <div class="card-body">
+                <table class="table table-borderless">
+                    <tr>
+                        <th style="width: 30%;">院系：</th>
+                        <td>{{ budget.department.name }}</td>
+                    </tr>
+                    <tr>
+                        <th>年度：</th>
+                        <td>{{ budget.year }}年</td>
+                    </tr>
+                    <tr>
+                        <th>预算总额：</th>
+                        <td><strong>¥{{ budget.total_amount }}</strong></td>
+                    </tr>
+                    <tr>
+                        <th>已使用：</th>
+                        <td class="text-danger">¥{{ budget.used_amount }}</td>
+                    </tr>
+                    <tr>
+                        <th>剩余金额：</th>
+                        <td class="{% if budget.remaining_amount < 0 %}text-danger{% else %}text-success{% endif %}">
+                            <strong>¥{{ budget.remaining_amount }}</strong>
+                        </td>
+                    </tr>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-6 mb-4">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-bar-chart"></i> 预算使用情况</h5>
+            </div>
+            <div class="card-body">
+                <div class="mb-3">
+                    <div class="d-flex justify-content-between mb-1">
+                        <span>已使用</span>
+                        <span>{{ budget.used_amount|divisibleby:budget.total_amount|floatformat:1 }}%</span>
+                    </div>
+                    <div class="progress" style="height: 25px;">
+                        <div class="progress-bar 
+                            {% if budget.used_amount > budget.total_amount %}bg-danger
+                            {% elif budget.used_amount > budget.total_amount|divisibleby:2 %}bg-warning
+                            {% else %}bg-success{% endif %}" 
+                            role="progressbar" 
+                            style="width: {% widthratio budget.used_amount budget.total_amount 100 %}%" 
+                            aria-valuenow="{{ budget.used_amount }}" 
+                            aria-valuemin="0" 
+                            aria-valuemax="{{ budget.total_amount }}">
+                            ¥{{ budget.used_amount }}
+                        </div>
+                    </div>
+                </div>
+
+                {% if budget.remaining_amount < 0 %}
+                <div class="alert alert-danger" role="alert">
+                    <i class="bi bi-exclamation-triangle"></i> <strong>预算预警：</strong>已超支 ¥{{ budget.remaining_amount|abs }}！
+                </div>
+                {% elif budget.remaining_amount < budget.total_amount|divisibleby:4 %}
+                <div class="alert alert-warning" role="alert">
+                    <i class="bi bi-info-circle"></i> 预算余额不足25%，请注意控制支出。
+                </div>
+                {% elif budget.remaining_amount < budget.total_amount|divisibleby:2 %}
+                <div class="alert alert-info" role="alert">
+                    <i class="bi bi-info-circle"></i> 预算使用率已超过50%。
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-list-ul"></i> 相关采购申请</h5>
+            </div>
+            <div class="card-body">
+                {% if purchases %}
+                <div class="table-responsive">
+                    <table class="table table-striped">
+                        <thead>
+                            <tr>
+                                <th>申请单号</th>
+                                <th>申请标题</th>
+                                <th>申请人</th>
+                                <th>申请日期</th>
+                                <th>总金额</th>
+                                <th>状态</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for purchase in purchases %}
+                            <tr>
+                                <td><span class="badge bg-secondary">{{ purchase.request_number }}</span></td>
+                                <td><a href="{% url 'equipment:purchase_detail' purchase.pk %}">{{ purchase.title }}</a></td>
+                                <td>{{ purchase.requester.username }}</td>
+                                <td>{{ purchase.request_date|date:'Y-m-d' }}</td>
+                                <td>¥{{ purchase.total_amount }}</td>
+                                <td>
+                                    <span class="badge 
+                                        {% if purchase.status == 'APPROVED' or purchase.status == 'RECEIVED' %}bg-success
+                                        {% elif purchase.status == 'REJECTED' %}bg-danger
+                                        {% elif purchase.status == 'PENDING_APPROVAL' or purchase.status == 'DEPARTMENT_APPROVED' %}bg-warning{% endif %}">
+                                        {{ purchase.get_status_display }}
+                                    </span>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="text-center text-muted py-4">
+                    <i class="bi bi-folder-x" style="font-size: 2rem;"></i>
+                    <p class="mt-2">暂无相关采购申请</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

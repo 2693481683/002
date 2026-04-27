@@ -1,0 +1,120 @@
+{% extends 'equipment/base.html' %}
+
+{% block title %}预算管理 - 设备管理系统{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center">
+            <h2><i class="bi bi-cash-stack"></i> 预算管理</h2>
+            <a href="{% url 'equipment:budget_add' %}" class="btn btn-primary">
+                <i class="bi bi-plus-circle"></i> 新建预算
+            </a>
+        </div>
+    </div>
+</div>
+
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-body">
+                <form method="get" action="{% url 'equipment:budget_list' %}">
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <label class="form-label">搜索院系</label>
+                            <input type="text" name="search" class="form-control" placeholder="输入院系名称或代码..." value="{{ search_query }}">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">年度</label>
+                            <select name="year" class="form-select">
+                                <option value="">全部年度</option>
+                                {% for year in years %}
+                                <option value="{{ year }}" {% if year_filter == year|stringformat:"s" %}selected{% endif %}>{{ year }}年</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-4 d-flex align-items-end">
+                            <button type="submit" class="btn btn-primary w-100">
+                                <i class="bi bi-search"></i> 搜索
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    {% for budget in budgets %}
+    <div class="col-lg-4 mb-4">
+        <div class="card h-100">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-building"></i> {{ budget.department.name }}</h5>
+            </div>
+            <div class="card-body">
+                <h6 class="text-muted mb-3">{{ budget.year }}年度预算</h6>
+                
+                <div class="mb-3">
+                    <div class="d-flex justify-content-between mb-1">
+                        <span class="text-muted">预算总额</span>
+                        <span class="fw-bold">¥{{ budget.total_amount }}</span>
+                    </div>
+                    <div class="d-flex justify-content-between mb-1">
+                        <span class="text-muted">已使用</span>
+                        <span class="text-danger">¥{{ budget.used_amount }}</span>
+                    </div>
+                    <div class="d-flex justify-content-between mb-1">
+                        <span class="text-muted">剩余金额</span>
+                        <span class="text-success fw-bold">¥{{ budget.remaining_amount }}</span>
+                    </div>
+                </div>
+
+                <div class="progress" style="height: 20px;">
+                    {% with used_percent=budget.used_amount|divisibleby:budget.total_amount %}
+                    <div class="progress-bar 
+                        {% if budget.used_amount > budget.total_amount %}bg-danger
+                        {% elif budget.used_amount > budget.total_amount|divisibleby:2 %}bg-warning
+                        {% else %}bg-success{% endif %}" 
+                        role="progressbar" 
+                        style="width: {% widthratio budget.used_amount budget.total_amount 100 %}%" 
+                        aria-valuenow="{{ budget.used_amount }}" 
+                        aria-valuemin="0" 
+                        aria-valuemax="{{ budget.total_amount }}">
+                        {% widthratio budget.used_amount budget.total_amount 100 %}%
+                    </div>
+                    {% endwith %}
+                </div>
+
+                {% if budget.used_amount > budget.total_amount %}
+                <div class="alert alert-danger mt-3 py-2" role="alert">
+                    <i class="bi bi-exclamation-triangle"></i> 预算已超支！
+                </div>
+                {% elif budget.used_amount > budget.total_amount|divisibleby:2 %}
+                <div class="alert alert-warning mt-3 py-2" role="alert">
+                    <i class="bi bi-exclamation-circle"></i> 预算使用率已超过50%
+                </div>
+                {% endif %}
+            </div>
+            <div class="card-footer">
+                <a href="{% url 'equipment:budget_detail' budget.pk %}" class="btn btn-info btn-sm w-100">
+                    <i class="bi bi-eye"></i> 查看详情
+                </a>
+            </div>
+        </div>
+    </div>
+    {% empty %}
+    <div class="col-12">
+        <div class="card">
+            <div class="card-body text-center py-5">
+                <i class="bi bi-folder-x" style="font-size: 3rem; color: #ccc;"></i>
+                <p class="mt-3 text-muted">暂无预算数据</p>
+                <a href="{% url 'equipment:budget_add' %}" class="btn btn-primary">
+                    <i class="bi bi-plus-circle"></i> 新建第一个预算
+                </a>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% endblock %}

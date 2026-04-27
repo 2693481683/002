@@ -1,0 +1,167 @@
+{% extends 'equipment/base.html' %}
+
+{% block title %}处置详情 - 设备管理系统{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center">
+            <h2><i class="bi bi-trash"></i> 处置详情</h2>
+            <div>
+                {% if disposal.status == 'PENDING' %}
+                <a href="{% url 'equipment:disposal_approve' disposal.pk %}" class="btn btn-warning">
+                    <i class="bi bi-check2-square"></i> 审批
+                </a>
+                {% endif %}
+                <a href="{% url 'equipment:disposal_list' %}" class="btn btn-secondary">
+                    <i class="bi bi-arrow-left"></i> 返回列表
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-lg-6 mb-4">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-info-circle"></i> 处置信息</h5>
+            </div>
+            <div class="card-body">
+                <table class="table table-borderless">
+                    <tr>
+                        <th style="width: 30%;">处置单号：</th>
+                        <td><span class="badge bg-secondary">{{ disposal.disposal_number }}</span></td>
+                    </tr>
+                    <tr>
+                        <th>设备名称：</th>
+                        <td><a href="{% url 'equipment:equipment_detail' disposal.equipment.pk %}">{{ disposal.equipment.name }}</a></td>
+                    </tr>
+                    <tr>
+                        <th>设备编号：</th>
+                        <td>{{ disposal.equipment.code }}</td>
+                    </tr>
+                    <tr>
+                        <th>处置类型：</th>
+                        <td>
+                            <span class="badge 
+                                {% if disposal.disposal_type == 'SCRAP' %}bg-danger
+                                {% elif disposal.disposal_type == 'TRANSFER' %}bg-info
+                                {% elif disposal.disposal_type == 'DONATION' %}bg-success
+                                {% elif disposal.disposal_type == 'LOSS' %}bg-warning{% endif %}">
+                                {{ disposal.get_disposal_type_display }}
+                            </span>
+                        </td>
+                    </tr>
+                    <tr>
+                        <th>申请人：</th>
+                        <td>{{ disposal.applicant.username }}</td>
+                    </tr>
+                    <tr>
+                        <th>申请日期：</th>
+                        <td>{{ disposal.application_date|date:'Y-m-d' }}</td>
+                    </tr>
+                    <tr>
+                        <th>当前状态：</th>
+                        <td>
+                            <span class="badge 
+                                {% if disposal.status == 'COMPLETED' %}bg-success
+                                {% elif disposal.status == 'APPROVED' %}bg-info
+                                {% elif disposal.status == 'PENDING' %}bg-warning
+                                {% elif disposal.status == 'REJECTED' %}bg-secondary{% endif %}">
+                                {{ disposal.get_status_display }}
+                            </span>
+                        </td>
+                    </tr>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-6 mb-4">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-cash-stack"></i> 价值信息</h5>
+            </div>
+            <div class="card-body">
+                <table class="table table-borderless">
+                    <tr>
+                        <th style="width: 30%;">原购买价格：</th>
+                        <td>¥{{ disposal.equipment.purchase_price }}</td>
+                    </tr>
+                    <tr>
+                        <th>购买日期：</th>
+                        <td>{{ disposal.equipment.purchase_date|date:'Y-m-d' }}</td>
+                    </tr>
+                    <tr>
+                        <th>评估价值：</th>
+                        <td>¥{{ disposal.estimated_value }}</td>
+                    </tr>
+                    <tr>
+                        <th>实际处置价值：</th>
+                        <td>{% if disposal.actual_value %}<strong class="text-success">¥{{ disposal.actual_value }}</strong>{% else %}<span class="text-muted">-</span>{% endif %}</td>
+                    </tr>
+                    <tr>
+                        <th>完成日期：</th>
+                        <td>{{ disposal.completion_date|date:'Y-m-d'|default:'-' }}</td>
+                    </tr>
+                </table>
+            </div>
+        </div>
+
+        <div class="card mt-4">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-exclamation-circle"></i> 处置原因</h5>
+            </div>
+            <div class="card-body">
+                <p>{{ disposal.reason }}</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% if disposal.approver %}
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-check2-circle"></i> 审批信息</h5>
+            </div>
+            <div class="card-body">
+                <table class="table table-borderless">
+                    <tr>
+                        <th style="width: 30%;">审批人：</th>
+                        <td>{{ disposal.approver.username }}</td>
+                    </tr>
+                    <tr>
+                        <th>审批时间：</th>
+                        <td>{{ disposal.approval_time|date:'Y-m-d H:i' }}</td>
+                    </tr>
+                    {% if disposal.approval_comment %}
+                    <tr>
+                        <th>审批意见：</th>
+                        <td>{{ disposal.approval_comment }}</td>
+                    </tr>
+                    {% endif %}
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+{% if disposal.notes %}
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-sticky"></i> 备注</h5>
+            </div>
+            <div class="card-body">
+                <p>{{ disposal.notes }}</p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

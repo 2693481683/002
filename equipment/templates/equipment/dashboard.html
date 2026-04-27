@@ -1,0 +1,260 @@
+{% extends 'equipment/base.html' %}
+
+{% block title %}仪表盘 - 设备管理系统{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12 mb-4">
+        <h2><i class="bi bi-speedometer2"></i> 仪表盘</h2>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card bg-primary text-white h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <div class="text-white-75 small">设备总数</div>
+                        <div class="text-lg font-weight-bold">{{ total_equipment }}</div>
+                    </div>
+                    <i class="bi bi-boxes" style="font-size: 2rem;"></i>
+                </div>
+            </div>
+            <div class="card-footer d-flex align-items-center justify-content-between">
+                <a class="small text-white stretched-link" href="{% url 'equipment:equipment_list' %}">查看详情</a>
+                <i class="bi bi-arrow-right-circle"></i>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card bg-success text-white h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <div class="text-white-75 small">使用中设备</div>
+                        <div class="text-lg font-weight-bold">{{ active_equipment }}</div>
+                    </div>
+                    <i class="bi bi-check-circle" style="font-size: 2rem;"></i>
+                </div>
+            </div>
+            <div class="card-footer d-flex align-items-center justify-content-between">
+                <a class="small text-white stretched-link" href="{% url 'equipment:equipment_list' %}?status=IN_USE">查看详情</a>
+                <i class="bi bi-arrow-right-circle"></i>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card bg-warning text-white h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <div class="text-white-75 small">维修中</div>
+                        <div class="text-lg font-weight-bold">{{ maintenance_count }}</div>
+                    </div>
+                    <i class="bi bi-tools" style="font-size: 2rem;"></i>
+                </div>
+            </div>
+            <div class="card-footer d-flex align-items-center justify-content-between">
+                <a class="small text-white stretched-link" href="{% url 'equipment:maintenance_list' %}?status=IN_PROGRESS">查看详情</a>
+                <i class="bi bi-arrow-right-circle"></i>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card bg-danger text-white h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <div class="text-white-75 small">待审批事项</div>
+                        <div class="text-lg font-weight-bold">{{ pending_approvals|add:pending_borrows }}</div>
+                    </div>
+                    <i class="bi bi-clock-history" style="font-size: 2rem;"></i>
+                </div>
+            </div>
+            <div class="card-footer d-flex align-items-center justify-content-between">
+                <a class="small text-white stretched-link" href="{% url 'equipment:purchase_list' %}?status=PENDING_APPROVAL">查看详情</a>
+                <i class="bi bi-arrow-right-circle"></i>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% if overdue_returns > 0 %}
+<div class="row">
+    <div class="col-12">
+        <div class="alert alert-danger" role="alert">
+            <i class="bi bi-exclamation-triangle"></i> 有 <strong>{{ overdue_returns }}</strong> 台设备已超期未归还，请及时处理！
+            <a href="{% url 'equipment:borrow_list' %}?status=BORROWED" class="alert-link">立即查看</a>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<div class="row">
+    <div class="col-lg-6 mb-4">
+        <div class="card shadow mb-4">
+            <div class="card-header py-3">
+                <h6 class="m-0 font-weight-bold text-primary"><i class="bi bi-box-seam"></i> 最近添加的设备</h6>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-bordered" width="100%" cellspacing="0">
+                        <thead>
+                            <tr>
+                                <th>设备名称</th>
+                                <th>设备编号</th>
+                                <th>状态</th>
+                                <th>添加时间</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for equipment in recent_equipment %}
+                            <tr>
+                                <td><a href="{% url 'equipment:equipment_detail' equipment.pk %}">{{ equipment.name }}</a></td>
+                                <td>{{ equipment.code }}</td>
+                                <td>
+                                    <span class="badge 
+                                        {% if equipment.current_status == 'IN_USE' %}bg-success
+                                        {% elif equipment.current_status == 'UNDER_MAINTENANCE' %}bg-warning
+                                        {% elif equipment.current_status == 'BORROWED' %}bg-info
+                                        {% elif equipment.current_status == 'SCRAPPED' %}bg-secondary
+                                        {% else %}bg-primary{% endif %}">
+                                        {{ equipment.get_current_status_display }}
+                                    </span>
+                                </td>
+                                <td>{{ equipment.created_at|date:'Y-m-d' }}</td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="4" class="text-center">暂无数据</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-6 mb-4">
+        <div class="card shadow mb-4">
+            <div class="card-header py-3">
+                <h6 class="m-0 font-weight-bold text-primary"><i class="bi bi-tools"></i> 最近维修记录</h6>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-bordered" width="100%" cellspacing="0">
+                        <thead>
+                            <tr>
+                                <th>设备名称</th>
+                                <th>维修类型</th>
+                                <th>状态</th>
+                                <th>报修时间</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for maintenance in recent_maintenance %}
+                            <tr>
+                                <td><a href="{% url 'equipment:maintenance_detail' maintenance.pk %}">{{ maintenance.equipment.name }}</a></td>
+                                <td>{{ maintenance.get_maintenance_type_display }}</td>
+                                <td>
+                                    <span class="badge 
+                                        {% if maintenance.status == 'COMPLETED' %}bg-success
+                                        {% elif maintenance.status == 'IN_PROGRESS' %}bg-warning
+                                        {% elif maintenance.status == 'REPORTED' %}bg-danger{% endif %}">
+                                        {{ maintenance.get_status_display }}
+                                    </span>
+                                </td>
+                                <td>{{ maintenance.report_date|date:'Y-m-d H:i' }}</td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="4" class="text-center">暂无数据</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-lg-6 mb-4">
+        <div class="card shadow mb-4">
+            <div class="card-header py-3">
+                <h6 class="m-0 font-weight-bold text-primary"><i class="bi bi-bell"></i> 未读通知</h6>
+            </div>
+            <div class="card-body">
+                {% if notifications %}
+                    <div class="list-group">
+                        {% for notification in notifications %}
+                        <a href="{% url 'equipment:notification_mark_read' notification.pk %}" class="list-group-item list-group-item-action">
+                            <div class="d-flex w-100 justify-content-between">
+                                <h6 class="mb-1">
+                                    <i class="bi 
+                                        {% if notification.notification_type == 'MAINTENANCE_DUE' %}bi-tools
+                                        {% elif notification.notification_type == 'RETURN_DUE' %}bi-arrow-return-left
+                                        {% elif notification.notification_type == 'APPROVAL_PENDING' %}bi-clock-history
+                                        {% elif notification.notification_type == 'BUDGET_WARNING' %}bi-exclamation-triangle
+                                        {% else %}bi-info-circle{% endif %}"></i>
+                                    {{ notification.title }}
+                                </h6>
+                                <small class="text-muted">{{ notification.created_at|date:'Y-m-d H:i' }}</small>
+                            </div>
+                            <p class="mb-1">{{ notification.content|truncatechars:100 }}</p>
+                            <small class="text-muted">{{ notification.get_notification_type_display }}</small>
+                        </a>
+                        {% endfor %}
+                    </div>
+                    <div class="mt-3 text-center">
+                        <a href="{% url 'equipment:notification_list' %}" class="btn btn-link">查看全部通知</a>
+                    </div>
+                {% else %}
+                    <div class="text-center text-muted py-4">
+                        <i class="bi bi-bell-slash" style="font-size: 3rem;"></i>
+                        <p class="mt-2">暂无未读通知</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-6 mb-4">
+        <div class="card shadow mb-4">
+            <div class="card-header py-3">
+                <h6 class="m-0 font-weight-bold text-primary"><i class="bi bi-lightning-charge"></i> 快捷操作</h6>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <a href="{% url 'equipment:equipment_add' %}" class="btn btn-primary btn-lg btn-block">
+                            <i class="bi bi-plus-circle"></i> 添加设备
+                        </a>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <a href="{% url 'equipment:purchase_add' %}" class="btn btn-success btn-lg btn-block">
+                            <i class="bi bi-cart-plus"></i> 采购申请
+                        </a>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <a href="{% url 'equipment:borrow_add' %}" class="btn btn-info btn-lg btn-block">
+                            <i class="bi bi-arrow-right-circle"></i> 申请借用
+                        </a>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <a href="{% url 'equipment:maintenance_add' %}" class="btn btn-warning btn-lg btn-block">
+                            <i class="bi bi-wrench"></i> 报修申请
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

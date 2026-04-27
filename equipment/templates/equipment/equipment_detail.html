@@ -1,0 +1,311 @@
+{% extends 'equipment/base.html' %}
+
+{% block title %}设备详情 - 设备管理系统{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center">
+            <h2><i class="bi bi-box-seam"></i> 设备详情</h2>
+            <div>
+                <a href="{% url 'equipment:equipment_edit' equipment.pk %}" class="btn btn-warning">
+                    <i class="bi bi-pencil"></i> 编辑
+                </a>
+                <a href="{% url 'equipment:equipment_list' %}" class="btn btn-secondary">
+                    <i class="bi bi-arrow-left"></i> 返回列表
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-lg-6 mb-4">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-info-circle"></i> 基本信息</h5>
+            </div>
+            <div class="card-body">
+                <table class="table table-borderless">
+                    <tr>
+                        <th style="width: 30%;">设备名称：</th>
+                        <td>{{ equipment.name }}</td>
+                    </tr>
+                    <tr>
+                        <th>设备编号：</th>
+                        <td>{{ equipment.code }}</td>
+                    </tr>
+                    <tr>
+                        <th>设备类别：</th>
+                        <td>{{ equipment.category.name }}</td>
+                    </tr>
+                    <tr>
+                        <th>品牌：</th>
+                        <td>{{ equipment.brand|default:'-' }}</td>
+                    </tr>
+                    <tr>
+                        <th>型号：</th>
+                        <td>{{ equipment.model|default:'-' }}</td>
+                    </tr>
+                    <tr>
+                        <th>序列号：</th>
+                        <td>{{ equipment.serial_number|default:'-' }}</td>
+                    </tr>
+                    <tr>
+                        <th>当前状态：</th>
+                        <td>
+                            <span class="badge 
+                                {% if equipment.current_status == 'IN_STOCK' %}bg-primary
+                                {% elif equipment.current_status == 'IN_USE' %}bg-success
+                                {% elif equipment.current_status == 'BORROWED' %}bg-info
+                                {% elif equipment.current_status == 'UNDER_MAINTENANCE' %}bg-warning
+                                {% elif equipment.current_status == 'DAMAGED' %}bg-danger
+                                {% elif equipment.current_status == 'SCRAPPED' %}bg-secondary{% endif %}">
+                                {{ equipment.get_current_status_display }}
+                            </span>
+                        </td>
+                    </tr>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-6 mb-4">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-geo-alt"></i> 位置与归属</h5>
+            </div>
+            <div class="card-body">
+                <table class="table table-borderless">
+                    <tr>
+                        <th style="width: 30%;">所在教室：</th>
+                        <td>{% if equipment.classroom %}{{ equipment.classroom }}{% else %}<span class="text-muted">未分配</span>{% endif %}</td>
+                    </tr>
+                    <tr>
+                        <th>所属院系：</th>
+                        <td>{% if equipment.department %}{{ equipment.department.name }}{% else %}<span class="text-muted">未分配</span>{% endif %}</td>
+                    </tr>
+                </table>
+            </div>
+        </div>
+
+        <div class="card mt-4">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-cart"></i> 采购信息</h5>
+            </div>
+            <div class="card-body">
+                <table class="table table-borderless">
+                    <tr>
+                        <th style="width: 30%;">购买日期：</th>
+                        <td>{{ equipment.purchase_date|date:'Y-m-d' }}</td>
+                    </tr>
+                    <tr>
+                        <th>购买价格：</th>
+                        <td>¥{{ equipment.purchase_price }}</td>
+                    </tr>
+                    <tr>
+                        <th>供应商：</th>
+                        <td>{{ equipment.supplier|default:'-' }}</td>
+                    </tr>
+                    <tr>
+                        <th>质保到期日：</th>
+                        <td>{{ equipment.warranty_expire_date|date:'Y-m-d'|default:'-' }}</td>
+                    </tr>
+                    <tr>
+                        <th>预计使用年限：</th>
+                        <td>{{ equipment.expected_lifetime_years }} 年</td>
+                    </tr>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-12 mb-4">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-tools"></i> 维护信息</h5>
+            </div>
+            <div class="card-body">
+                <table class="table table-borderless">
+                    <tr>
+                        <th style="width: 30%;">维修次数：</th>
+                        <td>{{ equipment.maintenance_count }} 次</td>
+                    </tr>
+                    <tr>
+                        <th>上次维护日期：</th>
+                        <td>{{ equipment.last_maintenance_date|date:'Y-m-d'|default:'-' }}</td>
+                    </tr>
+                    <tr>
+                        <th>下次维护日期：</th>
+                        <td>{{ equipment.next_maintenance_date|date:'Y-m-d'|default:'-' }}</td>
+                    </tr>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <ul class="nav nav-tabs card-header-tabs" role="tablist">
+                    <li class="nav-item">
+                        <a class="nav-link active" data-bs-toggle="tab" href="#maintenance">维修记录</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" data-bs-toggle="tab" href="#borrow">借用记录</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" data-bs-toggle="tab" href="#inspection">巡检记录</a>
+                    </li>
+                </ul>
+            </div>
+            <div class="card-body">
+                <div class="tab-content">
+                    <div class="tab-pane active" id="maintenance">
+                        <h5>维修记录</h5>
+                        {% if maintenance_records %}
+                        <div class="table-responsive">
+                            <table class="table table-striped">
+                                <thead>
+                                    <tr>
+                                        <th>维修单号</th>
+                                        <th>维修类型</th>
+                                        <th>报修人</th>
+                                        <th>报修时间</th>
+                                        <th>状态</th>
+                                        <th>维修费用</th>
+                                        <th>操作</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for record in maintenance_records %}
+                                    <tr>
+                                        <td>{{ record.maintenance_number }}</td>
+                                        <td>{{ record.get_maintenance_type_display }}</td>
+                                        <td>{{ record.reporter.username }}</td>
+                                        <td>{{ record.report_date|date:'Y-m-d H:i' }}</td>
+                                        <td>
+                                            <span class="badge 
+                                                {% if record.status == 'COMPLETED' %}bg-success
+                                                {% elif record.status == 'IN_PROGRESS' %}bg-warning
+                                                {% elif record.status == 'REPORTED' %}bg-danger{% endif %}">
+                                                {{ record.get_status_display }}
+                                            </span>
+                                        </td>
+                                        <td>¥{{ record.cost }}</td>
+                                        <td>
+                                            <a href="{% url 'equipment:maintenance_detail' record.pk %}" class="btn btn-sm btn-info">
+                                                查看
+                                            </a>
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                        {% else %}
+                        <p class="text-muted">暂无维修记录</p>
+                        {% endif %}
+                    </div>
+
+                    <div class="tab-pane" id="borrow">
+                        <h5>借用记录</h5>
+                        {% if borrow_records %}
+                        <div class="table-responsive">
+                            <table class="table table-striped">
+                                <thead>
+                                    <tr>
+                                        <th>借用单号</th>
+                                        <th>借用人</th>
+                                        <th>借用日期</th>
+                                        <th>预计归还</th>
+                                        <th>实际归还</th>
+                                        <th>状态</th>
+                                        <th>操作</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for record in borrow_records %}
+                                    <tr>
+                                        <td>{{ record.borrow_number }}</td>
+                                        <td>{{ record.borrower.username }}</td>
+                                        <td>{{ record.borrow_date|date:'Y-m-d' }}</td>
+                                        <td>{{ record.expected_return_date|date:'Y-m-d' }}</td>
+                                        <td>{{ record.actual_return_date|date:'Y-m-d'|default:'-' }}</td>
+                                        <td>
+                                            <span class="badge 
+                                                {% if record.status == 'RETURNED' %}bg-success
+                                                {% elif record.status == 'BORROWED' %}bg-warning
+                                                {% elif record.status == 'PENDING' %}bg-info{% endif %}">
+                                                {{ record.get_status_display }}
+                                            </span>
+                                        </td>
+                                        <td>
+                                            <a href="{% url 'equipment:borrow_detail' record.pk %}" class="btn btn-sm btn-info">
+                                                查看
+                                            </a>
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                        {% else %}
+                        <p class="text-muted">暂无借用记录</p>
+                        {% endif %}
+                    </div>
+
+                    <div class="tab-pane" id="inspection">
+                        <h5>巡检记录</h5>
+                        {% if inspection_records %}
+                        <div class="table-responsive">
+                            <table class="table table-striped">
+                                <thead>
+                                    <tr>
+                                        <th>巡检计划</th>
+                                        <th>检查人</th>
+                                        <th>计划日期</th>
+                                        <th>实际日期</th>
+                                        <th>状态</th>
+                                        <th>操作</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for record in inspection_records %}
+                                    <tr>
+                                        <td>{{ record.inspection_plan.name }}</td>
+                                        <td>{{ record.inspector.username }}</td>
+                                        <td>{{ record.scheduled_date|date:'Y-m-d' }}</td>
+                                        <td>{{ record.actual_date|date:'Y-m-d'|default:'-' }}</td>
+                                        <td>
+                                            <span class="badge 
+                                                {% if record.status == 'COMPLETED' %}bg-success
+                                                {% elif record.status == 'IN_PROGRESS' %}bg-warning
+                                                {% elif record.status == 'PENDING' %}bg-info{% endif %}">
+                                                {{ record.get_status_display }}
+                                            </span>
+                                        </td>
+                                        <td>
+                                            <a href="{% url 'equipment:inspection_detail' record.pk %}" class="btn btn-sm btn-info">
+                                                查看
+                                            </a>
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                        {% else %}
+                        <p class="text-muted">暂无巡检记录</p>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
